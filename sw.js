@@ -1,6 +1,6 @@
 // Офлайн-режим: оболочка приложения в кэше, шрифты кэшируются при первом открытии.
 // При изменении файлов повышайте номер CACHE.
-const CACHE = 'zal-v1';
+const CACHE = 'zal-v2';
 const SHELL = ['./', 'index.html', 'styles.css', 'app.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {

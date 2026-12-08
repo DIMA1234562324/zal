@@ -76,12 +76,15 @@ const VIEWS = {
     const groups = ['Все', ...GROUPS.filter(g => db.exercises.some(e => e.group === g))];
     if (!groups.includes(st.filter)) st.filter = 'Все';
     const exs = db.exercises.filter(e => st.filter === 'Все' || e.group === st.filter);
+    if (!db.exercises.length) st.editList = false;
     const card = e => {
       const days = byDay(e.id), l = days[days.length - 1], top = l && l.top;
+      if (st.editList) return `<div class="card editing"><div><div class="nm">${esc(e.name)}</div><div class="st m">${days.length ? `${days.length} трен. · ${setsOf(e.id).length} подх.` : 'нет записей'}</div></div><button class="del" data-delex="${e.id}" aria-label="Удалить ${esc(e.name)}">Удалить</button></div>`;
       return `<a class="card" href="#/ex/${e.id}"><div><div class="nm">${esc(e.name)}${l && l.date === t ? '<i class="dot" title="Сегодня уже делал"></i>' : ''}</div><div class="st ${e.settings.length ? '' : 'm'}">${setsLine(e)}</div></div>
         <div class="lw">${top ? `<b class="mono">${top.weight ? fmt(top.weight) : '—'}</b><span>${top.weight ? 'кг ' : ''}× ${top.reps} · ${dShort(l.date)}</span>` : '<span>нет записей</span>'}</div></a>`;
     };
-    return `<header class="top"><div><div class="k">${dLong(t)}</div><h1>Упражнения</h1></div><button class="iconbtn" data-act="menu" aria-label="Данные и копия">⋯</button></header>
+    return `<header class="top"><div><div class="k">${dLong(t)}</div><h1>Упражнения</h1></div><div class="hbtns">${db.exercises.length ? `<button class="iconbtn ${st.editList ? 'on' : ''}" data-act="toggleEdit" aria-label="${st.editList ? 'Готово' : 'Удалить упражнения'}">${st.editList ? '✓' : '🗑'}</button>` : ''}<button class="iconbtn" data-act="menu" aria-label="Данные и копия">⋯</button></div></header>
+      ${st.editList ? `<div class="editbar"><span>Режим удаления: вместе с упражнением удаляются его записи</span><button data-act="toggleEdit">Готово</button></div>` : ''}
       ${db.exercises.length ? `<div class="chips">${groups.map(g => `<button class="${g === st.filter ? 'on' : ''}" data-filter="${g}">${g}</button>`).join('')}</div>${exs.map(card).join('')}`
         : `<div class="empty"><b>Пока пусто</b>Добавьте упражнение: название, группу мышц и уровни настроек тренажёра — сиденье, спинку, валик. Потом записывайте вес и повторы, а прогресс посчитается сам.<button class="ghost" data-act="samples">Добавить типовые тренажёры →</button></div>`}
       <button class="add" data-href="#/new">+ Новое упражнение</button>`;
@@ -109,7 +112,8 @@ const VIEWS = {
       <button class="save" data-act="addSet">Записать подход</button>
       ${cur ? `<div class="sec"><h2>${isToday ? 'Сегодня' : dLong(st.date)}</h2><span>${cur.sets.length} подх. · объём ${fmt(cur.vol)} кг</span></div>
         ${cur.sets.map((s, i) => `<div class="trow"><span>Подход ${i + 1}</span><b class="mono">${wTxt(s.weight)} × ${s.reps}</b><button class="x" data-del="${s.id}" aria-label="Удалить подход">✕</button></div>`).join('')}` : ''}
-      ${days.length ? `<a class="ghost" href="#/ex/${e.id}/progress">Смотреть прогресс →</a>` : ''}`;
+      ${days.length ? `<a class="ghost" href="#/ex/${e.id}/progress">Смотреть прогресс →</a>` : ''}
+      <button class="danger" data-act="delExHere">Удалить упражнение</button>`;
   },
 
   exprog() {
@@ -182,6 +186,7 @@ function route() {
       st.form = { key, id, name: e ? e.name : '', group: e ? e.group : (GROUPS.includes(st.filter) ? st.filter : 'Ноги'), settings: e ? e.settings.map(s => ({ ...s })) : [], note: e ? e.note || '' : '' };
     }
   } else st.form = null;
+  if (v !== 'list') st.editList = false;
   if (v === 'ex' && st.exId !== id) { st.date = today(); st.draft = null; }
   st.view = v; st.exId = id;
   render(); window.scrollTo(0, 0);
@@ -196,6 +201,18 @@ function render() {
   document.querySelectorAll('#nav a').forEach(a => a.classList.toggle('on', a.dataset.tab === tab));
   document.getElementById('nav').hidden = st.view === 'form';
   $app.innerHTML = VIEWS[st.view]();
+}
+
+// Удаляет упражнение вместе с его подходами (после подтверждения). Возвращает true, если удалено.
+function deleteExercise(id) {
+  const e = exById(id);
+  if (!e) return false;
+  const n = db.sets.filter(s => s.exId === id).length;
+  const word = (n % 10 === 1 && n % 100 !== 11) ? 'записанный подход' : (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14)) ? 'записанных подхода' : 'записанных подходов';
+  if (!confirm(`Удалить «${e.name}»${n ? ` и ${n} ${word}` : ''}? Это нельзя отменить.`)) return false;
+  db.exercises = db.exercises.filter(x => x !== e); db.sets = db.sets.filter(s => s.exId !== id);
+  save(); toast('Упражнение удалено');
+  return true;
 }
 
 let toastT;
@@ -227,12 +244,9 @@ const ACT = {
     save(); st.form = null; toast('Сохранено');
     goReplace('#/ex/' + id);
   },
-  delEx() {
-    const e = exById(st.form.id), n = db.sets.filter(s => s.exId === e.id).length;
-    if (!confirm(`Удалить «${e.name}»${n ? ` и ${n} записанных подходов` : ''}? Это нельзя отменить.`)) return;
-    db.exercises = db.exercises.filter(x => x !== e); db.sets = db.sets.filter(s => s.exId !== e.id);
-    save(); st.form = null; st.stack = []; goReplace('#/');
-  },
+  delEx() { if (deleteExercise(st.form.id)) { st.form = null; st.stack = []; goReplace('#/'); } },
+  delExHere() { if (deleteExercise(st.exId)) { st.stack = []; goReplace('#/'); } },
+  toggleEdit() { st.editList = !st.editList; render(); },
   export() {
     const blob = new Blob([JSON.stringify({ app: 'gymlog', version: 1, saved: new Date().toISOString(), ...db }, null, 1)], { type: 'application/json' });
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `zal-kopiya-${today()}.json`;
@@ -261,6 +275,7 @@ document.addEventListener('click', ev => {
   if ((el = c('[data-act]'))) return ACT[el.dataset.act]();
   if ((el = c('[data-href]'))) { location.hash = el.dataset.href; return; }
   if ((el = c('[data-back]'))) return back(el.dataset.back);
+  if ((el = c('[data-delex]'))) { if (deleteExercise(el.dataset.delex)) render(); return; }
   if ((el = c('[data-filter]'))) { st.filter = el.dataset.filter; return render(); }
   if ((el = c('[data-metric]'))) { st.metric = el.dataset.metric; return render(); }
   if ((el = c('[data-day]'))) { st.date = el.dataset.day; st.draft = null; location.hash = '#/ex/' + st.exId; return; }

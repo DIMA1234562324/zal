@@ -87,13 +87,6 @@ a.card:active,a.card:hover{background:#1e2126}
 .save{width:100%;margin-top:10px;padding:15px;border-radius:14px;background:var(--acc);color:var(--acc-ink);font-weight:800;font-size:16px}
 .save:active{filter:brightness(.92)}
 .ghost{display:block;width:100%;margin-top:12px;padding:12px;color:var(--acc);font-weight:700;text-align:center}
-.hbtns{display:flex;gap:8px}
-.iconbtn.on{background:var(--acc);color:var(--acc-ink);font-weight:800}
-.editbar{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#2a1414;border:1px solid #4a2020;border-radius:12px;padding:10px 12px;margin-bottom:12px;font-size:13px;color:#f0b7ae}
-.editbar button{color:var(--acc);font-weight:800;flex:none}
-.card.editing{border:1px dashed #3a3e46}
-.del{padding:10px 14px;border-radius:10px;background:#2a1414;color:var(--bad);font-weight:800;font-size:13.5px;flex:none}
-.del:active{background:#3a1a1a}
 .danger{display:block;width:100%;margin-top:18px;padding:12px;color:var(--bad);font-weight:600}
 
 .trow{display:flex;align-items:center;gap:10px;padding:10px 6px 10px 14px;background:#141619;border-left:3px solid var(--acc);border-radius:8px;margin-top:6px;font-size:14px}

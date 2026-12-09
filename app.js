@@ -80,8 +80,10 @@ const VIEWS = {
     const card = e => {
       const days = byDay(e.id), l = days[days.length - 1], top = l && l.top;
       if (st.editList) return `<div class="card editing"><div><div class="nm">${esc(e.name)}</div><div class="st m">${days.length ? `${days.length} трен. · ${setsOf(e.id).length} подх.` : 'нет записей'}</div></div><button class="del" data-delex="${e.id}" aria-label="Удалить ${esc(e.name)}">Удалить</button></div>`;
-      return `<a class="card" href="#/ex/${e.id}"><div><div class="nm">${esc(e.name)}${l && l.date === t ? '<i class="dot" title="Сегодня уже делал"></i>' : ''}</div><div class="st ${e.settings.length ? '' : 'm'}">${setsLine(e)}</div></div>
-        <div class="lw">${top ? `<b class="mono">${top.weight ? fmt(top.weight) : '—'}</b><span>${top.weight ? 'кг ' : ''}× ${top.reps} · ${dShort(l.date)}</span>` : '<span>нет записей</span>'}</div></a>`;
+      return `<div class="card ex ${st.menuFor === e.id ? 'open' : ''}"><a class="cmain" href="#/ex/${e.id}"><div><div class="nm">${esc(e.name)}${l && l.date === t ? '<i class="dot" title="Сегодня уже делал"></i>' : ''}</div><div class="st ${e.settings.length ? '' : 'm'}">${setsLine(e)}</div></div>
+        <div class="lw">${top ? `<b class="mono">${top.weight ? fmt(top.weight) : '—'}</b><span>${top.weight ? 'кг ' : ''}× ${top.reps} · ${dShort(l.date)}</span>` : '<span>нет записей</span>'}</div></a>
+        <button class="more" data-more="${e.id}" aria-label="Действия: ${esc(e.name)}" aria-expanded="${st.menuFor === e.id}">⋮</button>
+        ${st.menuFor === e.id ? `<div class="menu" role="menu"><button role="menuitem" data-mact="edit" data-id="${e.id}">✎ Изменить</button><button role="menuitem" class="bad" data-mact="del" data-id="${e.id}">🗑 Удалить</button></div>` : ''}</div>`;
     };
     return `<header class="top"><div><div class="k">${dLong(t)}</div><h1>Упражнения</h1></div><div class="hbtns">${db.exercises.length ? `<button class="iconbtn ${st.editList ? 'on' : ''}" data-act="toggleEdit" aria-label="${st.editList ? 'Готово' : 'Удалить упражнения'}">${st.editList ? '✓' : '🗑'}</button>` : ''}<button class="iconbtn" data-act="menu" aria-label="Данные и копия">⋯</button></div></header>
       ${st.editList ? `<div class="editbar"><span>Режим удаления: вместе с упражнением удаляются его записи</span><button data-act="toggleEdit">Готово</button></div>` : ''}
@@ -187,6 +189,7 @@ function route() {
     }
   } else st.form = null;
   if (v !== 'list') st.editList = false;
+  st.menuFor = null;
   if (v === 'ex' && st.exId !== id) { st.date = today(); st.draft = null; }
   st.view = v; st.exId = id;
   render(); window.scrollTo(0, 0);
@@ -213,6 +216,13 @@ function deleteExercise(id) {
   db.exercises = db.exercises.filter(x => x !== e); db.sets = db.sets.filter(s => s.exId !== id);
   save(); toast('Упражнение удалено');
   return true;
+}
+
+// Перерисовка с открытым меню: если внизу экрана не помещается — открываем вверх.
+function renderMenu() {
+  render();
+  const m = $app.querySelector('.menu');
+  if (m && m.getBoundingClientRect().bottom > innerHeight - 90) m.classList.add('up');
 }
 
 let toastT;
@@ -271,6 +281,14 @@ document.getElementById('importFile').addEventListener('change', async ev => {
 document.addEventListener('click', ev => {
   const t = ev.target, c = sel => t.closest(sel);
   let el;
+  // меню «⋮» у упражнения
+  if ((el = c('[data-more]'))) { st.menuFor = st.menuFor === el.dataset.more ? null : el.dataset.more; return renderMenu(); }
+  if ((el = c('[data-mact]'))) {
+    const id = el.dataset.id; st.menuFor = null;
+    if (el.dataset.mact === 'edit') { location.hash = '#/edit/' + id; return; }
+    deleteExercise(id); return render();
+  }
+  if (st.menuFor) { ev.preventDefault(); st.menuFor = null; return render(); } // касание мимо меню просто закрывает его
   if (t.id === 'sheet') return ACT.closeSheet();
   if ((el = c('[data-act]'))) return ACT[el.dataset.act]();
   if ((el = c('[data-href]'))) { location.hash = el.dataset.href; return; }
@@ -316,7 +334,7 @@ document.addEventListener('change', ev => {
 });
 document.addEventListener('keydown', ev => {
   if (ev.key === 'Enter' && (ev.target.id === 'w' || ev.target.id === 'r')) { ev.preventDefault(); ACT.addSet(); }
-  if (ev.key === 'Escape') ACT.closeSheet();
+  if (ev.key === 'Escape') { ACT.closeSheet(); if (st.menuFor) { st.menuFor = null; render(); } }
 });
 
 window.addEventListener('hashchange', route);

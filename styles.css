@@ -5,7 +5,10 @@
   --head:"Unbounded",system-ui,sans-serif; --body:"Manrope",system-ui,-apple-system,"Segoe UI",sans-serif; --mono:"JetBrains Mono",ui-monospace,Consolas,monospace;
 }
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
-html{background:var(--bg);color-scheme:dark}
+html{background:var(--bg);color-scheme:dark;touch-action:manipulation;-webkit-text-size-adjust:100%}
+/* без приближения от двойного касания и без выделения текста при частых нажатиях */
+a,button,input,label,.card,.day{touch-action:manipulation}
+button,a,.card,.chip,.nav{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 body{font-family:var(--body);background:var(--bg);color:var(--tx);min-height:100vh;-webkit-font-smoothing:antialiased}
 button,input,textarea{font:inherit;color:inherit;background:none;border:0}
 button{cursor:pointer}
@@ -32,6 +35,20 @@ h1{font-family:var(--head);font-weight:700;font-size:27px;line-height:1.15;margi
 
 .card{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--card);border-radius:16px;padding:14px;margin-bottom:8px}
 a.card:active,a.card:hover{background:#1e2126}
+.card.ex{padding:0;gap:0;position:relative}
+.card.ex:hover,.card.ex:active{background:#1e2126}
+.card.ex.open{z-index:6}
+.cmain{flex:1;min-width:0;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px 4px 14px 14px}
+.cmain>div:first-child{min-width:0}
+.more{width:42px;align-self:stretch;flex:none;font-size:22px;line-height:1;color:var(--mut);border-radius:0 16px 16px 0}
+.more:active,.card.ex.open .more{color:var(--acc);background:#22252b}
+.menu{position:absolute;right:6px;top:calc(100% - 8px);z-index:7;min-width:180px;background:#22252b;border:1px solid #31353c;border-radius:14px;box-shadow:0 14px 34px rgba(0,0,0,.55);overflow:hidden;animation:menuIn .14s ease-out}
+.menu.up{top:auto;bottom:calc(100% - 8px)}
+.menu button{display:block;width:100%;text-align:left;padding:13px 16px;font-size:15px;font-weight:600}
+.menu button+button{border-top:1px solid #31353c}
+.menu button:active{background:#2b2f36}
+.menu .bad{color:var(--bad)}
+@keyframes menuIn{from{opacity:0;transform:translateY(-4px) scale(.97)}to{opacity:1;transform:none}}
 .card .nm{font-weight:700;font-size:15px;display:flex;align-items:center;gap:7px}
 .card .st{font-size:12px;color:var(--acc);margin-top:4px}
 .card .st.m{color:#6c717a}
@@ -65,7 +82,7 @@ a.card:active,a.card:hover{background:#1e2126}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .in{background:var(--card);border-radius:16px;padding:10px 8px;display:flex;flex-direction:column;align-items:center;gap:6px}
 .lbl{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.06em}
-.date input{background:var(--card);border-radius:10px;padding:5px 8px;font-size:13px;color:var(--tx)}
+.date input{background:var(--card);border-radius:10px;padding:5px 8px;font-size:16px;color:var(--tx)}
 
 .save{width:100%;margin-top:10px;padding:15px;border-radius:14px;background:var(--acc);color:var(--acc-ink);font-weight:800;font-size:16px}
 .save:active{filter:brightness(.92)}
@@ -114,7 +131,7 @@ a.card:active,a.card:hover{background:#1e2126}
 textarea.f-in{min-height:74px;resize:vertical;line-height:1.45}
 .pick{flex-wrap:wrap;overflow:visible}
 .srow{display:flex;align-items:center;gap:6px;background:var(--card);border-radius:12px;padding:6px 6px 6px 12px;margin-bottom:6px}
-.srow input{flex:1;min-width:0;font-size:15px;padding:6px 0}
+.srow input{flex:1;min-width:0;font-size:16px;padding:6px 0}
 .srow input:focus{outline:0}
 .presets{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .presets button{padding:7px 11px;border-radius:99px;border:1px dashed #3a3e46;font-size:12.5px;color:var(--acc)}
